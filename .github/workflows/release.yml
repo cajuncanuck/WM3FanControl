@@ -24,7 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
 
       - name: Run Python tests
         run: |
@@ -33,7 +32,7 @@ jobs:
 
       - name: Install dependencies and build frontend
         run: |
-          pnpm install
+          pnpm install --no-frozen-lockfile
           pnpm run typecheck
           pnpm run build
           rm -f dist/*.js.map
