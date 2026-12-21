@@ -1,0 +1,11 @@
+{
+  "name": "WM3FanControl",
+  "author": "cajuncanuck",
+  "flags": ["root"],
+  "api_version": 1,
+  "publish": {
+    "tags": ["root", "fan"],
+    "description": "Fan control and fan curve profiles for handhelds (including GPD WIN Max 3 dual-fan EC support).",
+    "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/PluginLoader"
+  }
+}

@@ -1,0 +1,137 @@
+# 略微修改的曲线 提高了高温点的转速
+hwmon_name: asus_custom_fan_curve
+
+fans:
+  - fan_name: Fan1
+    pwm_mode: 2
+
+    pwm_enable:
+      manual_value: 1
+      auto_value: 2 # 设置自动模式会使用内置的曲线，会受到platform_profile影响，如果要在设置为自动的时候使用下面的曲线，需要设置为1
+      pwm_enable_path: pwm1_enable
+
+    pwm_write:
+      pwm_write_max:
+        default: 255
+        ROG Ally RC71L_RC71L: 255
+      curve_path: # 曲线写入路径
+        temp_write:
+          - pwm1_auto_point1_temp
+          - pwm1_auto_point2_temp
+          - pwm1_auto_point3_temp
+          - pwm1_auto_point4_temp
+          - pwm1_auto_point5_temp
+          - pwm1_auto_point6_temp
+          - pwm1_auto_point7_temp
+          - pwm1_auto_point8_temp
+        pwm_write:
+          - pwm1_auto_point1_pwm
+          - pwm1_auto_point2_pwm
+          - pwm1_auto_point3_pwm
+          - pwm1_auto_point4_pwm
+          - pwm1_auto_point5_pwm
+          - pwm1_auto_point6_pwm
+          - pwm1_auto_point7_pwm
+          - pwm1_auto_point8_pwm
+      default_curve:
+        temp:
+          - 34
+          - 40
+          - 50
+          - 60
+          - 70
+          - 80
+          - 90
+          - 100
+        speed:
+          - 1
+          - 4
+          - 8
+          - 48
+          - 74
+          - 90
+          - 95
+          - 100
+        pwm:
+          - 3
+          - 10
+          - 20
+          - 122
+          - 189
+          - 255
+          - 255
+          - 255
+
+    pwm_input:
+      hwmon_label: asus
+      pwm_read_path: fan1_input
+      pwm_read_max: 8200
+
+    temp_mode: 0
+
+  - fan_name: Fan2
+    pwm_mode: 2
+
+    pwm_enable:
+      manual_value: 1
+      auto_value: 2
+      pwm_enable_path: pwm2_enable
+
+    pwm_write:
+      pwm_write_max:
+        default: 255
+        ROG Ally RC71L_RC71L: 255
+      curve_path: # 曲线写入路径
+        temp_write:
+          - pwm2_auto_point1_temp
+          - pwm2_auto_point2_temp
+          - pwm2_auto_point3_temp
+          - pwm2_auto_point4_temp
+          - pwm2_auto_point5_temp
+          - pwm2_auto_point6_temp
+          - pwm2_auto_point7_temp
+          - pwm2_auto_point8_temp
+        pwm_write:
+          - pwm2_auto_point1_pwm
+          - pwm2_auto_point2_pwm
+          - pwm2_auto_point3_pwm
+          - pwm2_auto_point4_pwm
+          - pwm2_auto_point5_pwm
+          - pwm2_auto_point6_pwm
+          - pwm2_auto_point7_pwm
+          - pwm2_auto_point8_pwm
+      default_curve:
+        temp:
+          - 39
+          - 40
+          - 50
+          - 60
+          - 70
+          - 80
+          - 90
+          - 100
+        speed:
+          - 1
+          - 1
+          - 1
+          - 45
+          - 55
+          - 65
+          - 74
+          - 90
+        pwm:
+          - 3
+          - 3
+          - 3
+          - 115
+          - 140
+          - 165
+          - 190
+          - 229
+
+    pwm_input:
+      hwmon_label: asus
+      pwm_read_path: fan2_input
+      pwm_read_max: 8200
+
+    temp_mode: 0

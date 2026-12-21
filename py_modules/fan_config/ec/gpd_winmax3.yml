@@ -1,0 +1,27 @@
+product_name:
+  - G1638-01
+fans:
+  - fan_name: Internal
+    ram_reg_addr: 0x4E
+    ram_reg_data: 0x4F
+    ram_manual_offset: 0x47A
+    ram_rpmwrite_offset: 0x47A
+    ram_rpmwrite_offset_2: 0x47B
+    ram_rpmread_offset: 0x478
+    ram_rpmread_length: 2
+
+    rpm_write_min: 1
+    rpm_write_max: 244
+    rpm_value_max: 6500
+
+  - fan_name: External
+    ram_reg_addr: 0x4E
+    ram_reg_data: 0x4F
+    ram_manual_offset: 0x47C
+    ram_rpmwrite_offset: 0x47C
+    ram_rpmread_offset: 0x47C
+    ram_rpmread_length: 0
+
+    rpm_write_min: 2
+    rpm_write_max: 244
+    rpm_value_max: 6500
