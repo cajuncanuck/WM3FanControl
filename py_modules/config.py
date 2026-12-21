@@ -7,7 +7,8 @@ import decky
 import yaml
 from logging_handler import SystemdHandler
 
-LOG_LOCATION = "/tmp/WM3FanControl_py.log"
+LOG_DIR = getattr(decky, "DECKY_PLUGIN_LOG_DIR", "/tmp")
+LOG_LOCATION = os.path.join(LOG_DIR, "WM3FanControl_py.log")
 LOG_LEVEL = logging.INFO
 
 
@@ -18,9 +19,6 @@ def setup_logger():
     systemd_handler = SystemdHandler()
     systemd_handler.setFormatter(logging.Formatter(systemd_format))
 
-    file_handler = logging.FileHandler(filename=LOG_LOCATION, mode="w")
-    file_handler.setFormatter(logging.Formatter(file_format))
-
     try:
         log = decky.logger
     except Exception:
@@ -28,7 +26,14 @@ def setup_logger():
 
     log.setLevel(LOG_LEVEL)
     log.addHandler(systemd_handler)
-    log.addHandler(file_handler)
+
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        file_handler = logging.FileHandler(filename=LOG_LOCATION, mode="w")
+        file_handler.setFormatter(logging.Formatter(file_format))
+        log.addHandler(file_handler)
+    except OSError:
+        pass
 
     return log
 
