@@ -39,7 +39,8 @@ curl -fsSL "${RELEASE_URL}" -o "${TMP_DIR}/${PACKAGE}.tar.gz"
 
 sudo rm -rf "${PLUGIN_DIR}"
 sudo mkdir -p "${HOME}/homebrew/plugins"
-sudo tar -xzf "${TMP_DIR}/${PACKAGE}.tar.gz" -C "${HOME}/homebrew/plugins/"
+sudo tar --no-same-owner -xzf "${TMP_DIR}/${PACKAGE}.tar.gz" -C "${HOME}/homebrew/plugins/"
+sudo chown -R root:root "${PLUGIN_DIR}"
 sudo systemctl restart plugin_loader.service
 
 echo "Installed ${PACKAGE} ${RELEASE_TAG}."

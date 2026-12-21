@@ -43,7 +43,7 @@ jobs:
           mkdir -p stage/WM3FanControl
           cp -r dist py_modules main.py plugin.json package.json LICENSE README.md stage/WM3FanControl/
           find stage/WM3FanControl -name "__pycache__" -type d -exec rm -rf {} +
-          tar -czvf WM3FanControl.tar.gz -C stage WM3FanControl
+          tar --owner=0 --group=0 -czvf WM3FanControl.tar.gz -C stage WM3FanControl
           (cd stage && zip -r ../WM3FanControl.zip WM3FanControl)
           rm -rf stage
           tar -tzvf WM3FanControl.tar.gz
