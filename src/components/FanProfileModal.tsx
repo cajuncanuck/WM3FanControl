@@ -18,12 +18,15 @@ import {
 import { saveProfile } from "../backend";
 import {
   getLabelPosition,
+  getPlotRect,
   isPointClose,
+  POINT_RADIUS,
   pointToCanvas,
   sortCurvePoints,
   SPEED_MAX,
   TEMP_MAX,
 } from "../curveMath";
+import { drawFanGraphAxes, drawFanGraphGrid } from "../fanGraph";
 import {
   CurvePoint,
   FanMode,
@@ -34,11 +37,18 @@ import { FanCanvas } from "./FanCanvas";
 
 const GRID_LINES = 9;
 const POINT_HIT_RADIUS = 5;
-const GRID_COLOR = "#093455";
 const LINE_COLOR = "#1E90FF";
 const POINT_COLOR = "#1A9FFF";
 const SELECTED_COLOR = "#FF4444";
 const TEXT_COLOR = "#FFFFFF";
+const CANVAS_SIZE = 300;
+
+const sliderCardStyle = {
+  width: "100%",
+  minWidth: 0,
+  boxSizing: "border-box" as const,
+  padding: "2px 14px 8px",
+};
 
 interface FanProfileModalProps {
   initialName?: string;
@@ -144,33 +154,11 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
 
     const width = canvas.width;
     const height = canvas.height;
-    const step = 1 / (GRID_LINES + 1);
+    const plot = getPlotRect(width, height);
 
     ctx.clearRect(0, 0, width, height);
-
-    // Grid lines
-    ctx.beginPath();
-    ctx.strokeStyle = GRID_COLOR;
-    ctx.lineWidth = 1;
-    for (let i = 1; i <= GRID_LINES + 1; i++) {
-      ctx.moveTo(step * i * width, 0);
-      ctx.lineTo(step * i * width, height);
-      ctx.moveTo(0, step * i * height);
-      ctx.lineTo(width, step * i * height);
-    }
-    ctx.stroke();
-
-    // Axis ticks
-    ctx.fillStyle = TEXT_COLOR;
-    ctx.font = "10px sans-serif";
-    for (let i = 1; i <= GRID_LINES + 1; i++) {
-      const tempLabel = `${Math.round((TEMP_MAX / (GRID_LINES + 1)) * i)}°C`;
-      const speedLabel = `${Math.round((SPEED_MAX / (GRID_LINES + 1)) * i)}%`;
-      ctx.textAlign = "right";
-      ctx.fillText(tempLabel, step * i * width - 2, height - 2);
-      ctx.textAlign = "left";
-      ctx.fillText(speedLabel, 2, height - step * i * height + 10);
-    }
+    drawFanGraphGrid(ctx, width, height, GRID_LINES);
+    drawFanGraphAxes(ctx, width, height, GRID_LINES);
 
     if (mode === "fixed") {
       const [ax, ay] = pointToCanvas(
@@ -182,8 +170,8 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       ctx.beginPath();
       ctx.strokeStyle = LINE_COLOR;
       ctx.lineWidth = 2;
-      ctx.moveTo(0, ay);
-      ctx.lineTo(width, ay);
+      ctx.moveTo(plot.x, ay);
+      ctx.lineTo(plot.x + plot.width, ay);
       ctx.stroke();
 
       ctx.fillStyle = TEXT_COLOR;
@@ -194,12 +182,12 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       ctx.beginPath();
       ctx.strokeStyle = LINE_COLOR;
       ctx.lineWidth = 2;
-      ctx.moveTo(0, height);
+      ctx.moveTo(plot.x, plot.y + plot.height);
       for (const pt of points) {
         const [x, y] = pointToCanvas(pt, width, height);
         ctx.lineTo(x, y);
       }
-      ctx.lineTo(width, 0);
+      ctx.lineTo(plot.x + plot.width, plot.y);
       ctx.stroke();
 
       // Control points
@@ -208,7 +196,7 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
         const [tx, ty] = getLabelPosition(x, y, width);
         ctx.beginPath();
         ctx.fillStyle = idx === selectedIndex ? SELECTED_COLOR : POINT_COLOR;
-        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.arc(x, y, POINT_RADIUS, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = TEXT_COLOR;
@@ -381,19 +369,31 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
     selectedIndex !== null ? points[selectedIndex] ?? null : null;
 
   return (
-    <ModalRoot onCancel={closeModal} onEscKeypress={closeModal}>
+    <ModalRoot
+      bAllowFullSize
+      onCancel={closeModal}
+      onEscKeypress={closeModal}
+    >
+      <div
+        style={{
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
+        }}
+      >
       <div
         style={{
           display: "flex",
           alignItems: "center",
           gap: "12px",
           marginBottom: "8px",
+          minWidth: 0,
         }}
       >
         <div style={{ fontSize: "18px", fontWeight: 600, whiteSpace: "nowrap" }}>
           Profile Name
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <TextField
             value={profileName}
             onChange={(e) => {
@@ -419,21 +419,26 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "300px 1fr",
+          gridTemplateColumns: `minmax(0, ${CANVAS_SIZE}px) minmax(260px, 1fr)`,
           gap: "12px",
           marginBottom: "12px",
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
+          alignItems: "stretch",
         }}
       >
         <FanCanvas
-          width={300}
-          height={300}
+          width={CANVAS_SIZE}
+          height={CANVAS_SIZE}
           style={{
-            width: "300px",
-            height: "300px",
+            width: `${CANVAS_SIZE}px`,
+            height: `${CANVAS_SIZE}px`,
             padding: 0,
             border: "1px solid #1a9fff",
             backgroundColor: "#1a1f2c",
             borderRadius: "4px",
+            boxSizing: "border-box",
           }}
           onInitCanvas={handleInitCanvas}
           onPointerShortPress={handleShortPress}
@@ -444,37 +449,45 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
 
         <div
           style={{
-            maxHeight: "300px",
+            minWidth: 0,
+            maxHeight: "420px",
             overflowX: "hidden",
             overflowY: "auto",
+            boxSizing: "border-box",
           }}
         >
           <PanelSection>
-            <SliderField
-              label="Fan Mode"
-              value={currentModeNotch}
-              min={0}
-              max={modeOptions.length - 1}
-              step={1}
-              notchCount={modeOptions.length}
-              notchLabels={notchLabels}
-              onChange={(idx: number) => {
-                const picked = modeOptions[idx];
-                if (picked) setMode(picked.value);
-              }}
-            />
+            <div style={sliderCardStyle}>
+              <SliderField
+                label="Fan Mode"
+                layout="below"
+                value={currentModeNotch}
+                min={0}
+                max={modeOptions.length - 1}
+                step={1}
+                notchCount={modeOptions.length}
+                notchLabels={notchLabels}
+                onChange={(idx: number) => {
+                  const picked = modeOptions[idx];
+                  if (picked) setMode(picked.value);
+                }}
+              />
+            </div>
 
             {mode === "fixed" && (
-              <SliderField
-                label="Fan Speed"
-                value={fixSpeed}
-                valueSuffix="%"
-                showValue={true}
-                min={0}
-                max={100}
-                step={1}
-                onChange={(val: number) => setFixSpeed(val)}
-              />
+              <div style={sliderCardStyle}>
+                <SliderField
+                  label="Fan Speed"
+                  layout="below"
+                  value={fixSpeed}
+                  valueSuffix="%"
+                  showValue={true}
+                  min={0}
+                  max={100}
+                  step={1}
+                  onChange={(val: number) => setFixSpeed(val)}
+                />
+              </div>
             )}
 
             {mode === "curve" && (
@@ -515,45 +528,49 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
                   </Focusable>
                 </Field>
 
-                <SliderField
-                  label="Temperature"
-                  value={selectedPoint ? Math.trunc(selectedPoint.temp) : 0}
-                  valueSuffix="°C"
-                  showValue={true}
-                  layout="inline"
-                  disabled={selectedPoint === null}
-                  min={0}
-                  max={TEMP_MAX}
-                  step={1}
-                  onChange={(val: number) => {
-                    if (selectedIndex !== null && selectedPoint) {
-                      updatePointAt(selectedIndex, {
-                        temp: val,
-                        speed: selectedPoint.speed,
-                      });
-                    }
-                  }}
-                />
+                <div style={sliderCardStyle}>
+                  <SliderField
+                    label="Temperature"
+                    layout="below"
+                    value={selectedPoint ? Math.trunc(selectedPoint.temp) : 0}
+                    valueSuffix="°C"
+                    showValue={true}
+                    disabled={selectedPoint === null}
+                    min={0}
+                    max={TEMP_MAX}
+                    step={1}
+                    onChange={(val: number) => {
+                      if (selectedIndex !== null && selectedPoint) {
+                        updatePointAt(selectedIndex, {
+                          temp: val,
+                          speed: selectedPoint.speed,
+                        });
+                      }
+                    }}
+                  />
+                </div>
 
-                <SliderField
-                  label="Fan Speed"
-                  value={selectedPoint ? Math.trunc(selectedPoint.speed) : 0}
-                  valueSuffix="%"
-                  showValue={true}
-                  layout="inline"
-                  disabled={selectedPoint === null}
-                  min={0}
-                  max={SPEED_MAX}
-                  step={1}
-                  onChange={(val: number) => {
-                    if (selectedIndex !== null && selectedPoint) {
-                      updatePointAt(selectedIndex, {
-                        temp: selectedPoint.temp,
-                        speed: val,
-                      });
-                    }
-                  }}
-                />
+                <div style={sliderCardStyle}>
+                  <SliderField
+                    label="Fan Speed"
+                    layout="below"
+                    value={selectedPoint ? Math.trunc(selectedPoint.speed) : 0}
+                    valueSuffix="%"
+                    showValue={true}
+                    disabled={selectedPoint === null}
+                    min={0}
+                    max={SPEED_MAX}
+                    step={1}
+                    onChange={(val: number) => {
+                      if (selectedIndex !== null && selectedPoint) {
+                        updatePointAt(selectedIndex, {
+                          temp: selectedPoint.temp,
+                          speed: val,
+                        });
+                      }
+                    }}
+                  />
+                </div>
               </>
             )}
           </PanelSection>
@@ -572,6 +589,7 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
         </DialogButton>
         <DialogButton onClick={closeModal}>Cancel</DialogButton>
       </Focusable>
+      </div>
     </ModalRoot>
   );
 };
