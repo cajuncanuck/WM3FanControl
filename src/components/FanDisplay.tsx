@@ -108,11 +108,13 @@ export const FanDisplay: FC<FanDisplayProps> = ({ profile, live }) => {
       ctx.arc(dotX, dotY, 5, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillText(
-        `(${Math.trunc(live.temp_c)}°C, ${Math.trunc(displaySpeed)}%)`,
-        labelX,
-        labelY
-      );
+      const liveLabel = `(${Math.trunc(live.temp_c)}°C, ${Math.trunc(displaySpeed)}%)`;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#1a1f2c";
+      ctx.strokeText(liveLabel, labelX, labelY);
+      ctx.fillStyle = DOT_COLOR;
+      ctx.fillText(liveLabel, labelX, labelY);
     }
   }, [profile, live]);
 
