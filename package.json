@@ -1,6 +1,6 @@
 {
   "name": "wm3-fan-control",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Decky Loader v4 fan control and fan curve profile plugin.",
   "type": "module",
   "scripts": {
