@@ -3,7 +3,6 @@ import {
   Field,
   Focusable,
   ModalRoot,
-  PanelSection,
   SliderField,
   TextField,
 } from "@decky/ui";
@@ -42,13 +41,31 @@ const POINT_COLOR = "#1A9FFF";
 const SELECTED_COLOR = "#FF4444";
 const TEXT_COLOR = "#FFFFFF";
 const CANVAS_SIZE = 300;
+const LABEL_OUTLINE_COLOR = "#1a1f2c";
 
-const sliderCardStyle = {
-  width: "100%",
-  minWidth: 0,
-  boxSizing: "border-box" as const,
-  padding: "2px 14px 8px",
-};
+const MODAL_CONTROL_STYLES = `
+.wm3-modal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 2px;
+}
+.wm3-modal-controls,
+.wm3-modal-controls * {
+  --gamepad-field-control-min-width: 0px !important;
+  --field-negative-horizontal-margin: 0px !important;
+  box-sizing: border-box;
+}
+.wm3-modal-controls > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 0 !important;
+}
+`;
 
 interface FanProfileModalProps {
   initialName?: string;
@@ -74,14 +91,13 @@ const CurveControlButton: FC<{
 }> = ({ label, onClick, disabled, children }) => (
   <DialogButton
     style={{
-      height: "32px",
-      flex: "1",
+      height: "34px",
+      flex: "1 1 0",
       minWidth: 0,
-      padding: "8px 10px",
+      padding: "6px 8px",
       display: "flex",
       justifyContent: "center",
       alignItems: "center",
-      margin: "0 4px",
     }}
     disabled={disabled}
     onOKActionDescription={label}
@@ -174,9 +190,15 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       ctx.lineTo(plot.x + plot.width, ay);
       ctx.stroke();
 
-      ctx.fillStyle = TEXT_COLOR;
+      ctx.font = "10px sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(`(${Math.trunc(fixSpeed)}%)`, tx, ty);
+      ctx.lineWidth = 3;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = LABEL_OUTLINE_COLOR;
+      const fixLabel = `(${Math.trunc(fixSpeed)}%)`;
+      ctx.strokeText(fixLabel, tx, ty);
+      ctx.fillStyle = TEXT_COLOR;
+      ctx.fillText(fixLabel, tx, ty);
     } else if (mode === "curve") {
       // Curve polyline
       ctx.beginPath();
@@ -199,9 +221,15 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
         ctx.arc(x, y, POINT_RADIUS, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = TEXT_COLOR;
+        const pointLabel = `(${Math.trunc(pt.temp)}°C,${Math.trunc(pt.speed)}%)`;
+        ctx.font = "10px sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`(${Math.trunc(pt.temp)}°C,${Math.trunc(pt.speed)}%)`, tx, ty);
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = LABEL_OUTLINE_COLOR;
+        ctx.strokeText(pointLabel, tx, ty);
+        ctx.fillStyle = TEXT_COLOR;
+        ctx.fillText(pointLabel, tx, ty);
       });
     }
   }, [mode, fixSpeed, points, selectedIndex]);
@@ -374,6 +402,7 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       onCancel={closeModal}
       onEscKeypress={closeModal}
     >
+      <style>{MODAL_CONTROL_STYLES}</style>
       <div
         style={{
           width: "100%",
@@ -419,13 +448,13 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: `minmax(0, ${CANVAS_SIZE}px) minmax(260px, 1fr)`,
-          gap: "12px",
+          gridTemplateColumns: `${CANVAS_SIZE}px minmax(0, 1fr)`,
+          gap: "16px",
           marginBottom: "12px",
           width: "100%",
           minWidth: 0,
           boxSizing: "border-box",
-          alignItems: "stretch",
+          alignItems: "start",
         }}
       >
         <FanCanvas
@@ -448,132 +477,127 @@ export const FanProfileModal: FC<FanProfileModalProps> = ({
         />
 
         <div
+          className="wm3-modal-controls"
           style={{
-            minWidth: 0,
             maxHeight: "420px",
-            overflowX: "hidden",
             overflowY: "auto",
-            boxSizing: "border-box",
           }}
         >
-          <PanelSection>
-            <div style={sliderCardStyle}>
+          <SliderField
+            label="Fan Mode"
+            layout="below"
+            bottomSeparator="none"
+            value={currentModeNotch}
+            min={0}
+            max={modeOptions.length - 1}
+            step={1}
+            notchCount={modeOptions.length}
+            notchLabels={notchLabels}
+            onChange={(idx: number) => {
+              const picked = modeOptions[idx];
+              if (picked) setMode(picked.value);
+            }}
+          />
+
+          {mode === "fixed" && (
+            <SliderField
+              label="Fan Speed"
+              layout="below"
+              bottomSeparator="none"
+              value={fixSpeed}
+              valueSuffix="%"
+              showValue={true}
+              min={0}
+              max={100}
+              step={1}
+              onChange={(val: number) => setFixSpeed(val)}
+            />
+          )}
+
+          {mode === "curve" && (
+            <>
+              <Field
+                childrenLayout="below"
+                bottomSeparator="none"
+                highlightOnFocus={false}
+              >
+                <Focusable
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    gap: "8px",
+                  }}
+                >
+                  {!fixedCountMode && (
+                    <CurveControlButton label="Add Point" onClick={addCurvePoint}>
+                      <FiPlus />
+                    </CurveControlButton>
+                  )}
+                  <CurveControlButton label="Previous Point" onClick={selectPrevPoint}>
+                    <FiArrowLeft />
+                  </CurveControlButton>
+                  <CurveControlButton label="Next Point" onClick={selectNextPoint}>
+                    <FiArrowRight />
+                  </CurveControlButton>
+                  {!fixedCountMode ? (
+                    <CurveControlButton
+                      label="Delete Point"
+                      disabled={selectedPoint === null}
+                      onClick={deleteSelectedPoint}
+                    >
+                      <FiTrash2 />
+                    </CurveControlButton>
+                  ) : (
+                    <CurveControlButton label="Reset Curve" onClick={resetDefaultPoints}>
+                      <FiRotateCcw />
+                    </CurveControlButton>
+                  )}
+                </Focusable>
+              </Field>
+
               <SliderField
-                label="Fan Mode"
+                label="Temperature"
                 layout="below"
-                value={currentModeNotch}
+                bottomSeparator="none"
+                value={selectedPoint ? Math.trunc(selectedPoint.temp) : 0}
+                valueSuffix="°C"
+                showValue={true}
+                disabled={selectedPoint === null}
                 min={0}
-                max={modeOptions.length - 1}
+                max={TEMP_MAX}
                 step={1}
-                notchCount={modeOptions.length}
-                notchLabels={notchLabels}
-                onChange={(idx: number) => {
-                  const picked = modeOptions[idx];
-                  if (picked) setMode(picked.value);
+                onChange={(val: number) => {
+                  if (selectedIndex !== null && selectedPoint) {
+                    updatePointAt(selectedIndex, {
+                      temp: val,
+                      speed: selectedPoint.speed,
+                    });
+                  }
                 }}
               />
-            </div>
 
-            {mode === "fixed" && (
-              <div style={sliderCardStyle}>
-                <SliderField
-                  label="Fan Speed"
-                  layout="below"
-                  value={fixSpeed}
-                  valueSuffix="%"
-                  showValue={true}
-                  min={0}
-                  max={100}
-                  step={1}
-                  onChange={(val: number) => setFixSpeed(val)}
-                />
-              </div>
-            )}
-
-            {mode === "curve" && (
-              <>
-                <Field childrenLayout="below" highlightOnFocus={false}>
-                  <Focusable
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "space-evenly",
-                      padding: "0 4px",
-                    }}
-                  >
-                    {!fixedCountMode && (
-                      <CurveControlButton label="Add Point" onClick={addCurvePoint}>
-                        <FiPlus />
-                      </CurveControlButton>
-                    )}
-                    <CurveControlButton label="Previous Point" onClick={selectPrevPoint}>
-                      <FiArrowLeft />
-                    </CurveControlButton>
-                    <CurveControlButton label="Next Point" onClick={selectNextPoint}>
-                      <FiArrowRight />
-                    </CurveControlButton>
-                    {!fixedCountMode ? (
-                      <CurveControlButton
-                        label="Delete Point"
-                        disabled={selectedPoint === null}
-                        onClick={deleteSelectedPoint}
-                      >
-                        <FiTrash2 />
-                      </CurveControlButton>
-                    ) : (
-                      <CurveControlButton label="Reset Curve" onClick={resetDefaultPoints}>
-                        <FiRotateCcw />
-                      </CurveControlButton>
-                    )}
-                  </Focusable>
-                </Field>
-
-                <div style={sliderCardStyle}>
-                  <SliderField
-                    label="Temperature"
-                    layout="below"
-                    value={selectedPoint ? Math.trunc(selectedPoint.temp) : 0}
-                    valueSuffix="°C"
-                    showValue={true}
-                    disabled={selectedPoint === null}
-                    min={0}
-                    max={TEMP_MAX}
-                    step={1}
-                    onChange={(val: number) => {
-                      if (selectedIndex !== null && selectedPoint) {
-                        updatePointAt(selectedIndex, {
-                          temp: val,
-                          speed: selectedPoint.speed,
-                        });
-                      }
-                    }}
-                  />
-                </div>
-
-                <div style={sliderCardStyle}>
-                  <SliderField
-                    label="Fan Speed"
-                    layout="below"
-                    value={selectedPoint ? Math.trunc(selectedPoint.speed) : 0}
-                    valueSuffix="%"
-                    showValue={true}
-                    disabled={selectedPoint === null}
-                    min={0}
-                    max={SPEED_MAX}
-                    step={1}
-                    onChange={(val: number) => {
-                      if (selectedIndex !== null && selectedPoint) {
-                        updatePointAt(selectedIndex, {
-                          temp: selectedPoint.temp,
-                          speed: val,
-                        });
-                      }
-                    }}
-                  />
-                </div>
-              </>
-            )}
-          </PanelSection>
+              <SliderField
+                label="Fan Speed"
+                layout="below"
+                bottomSeparator="none"
+                value={selectedPoint ? Math.trunc(selectedPoint.speed) : 0}
+                valueSuffix="%"
+                showValue={true}
+                disabled={selectedPoint === null}
+                min={0}
+                max={SPEED_MAX}
+                step={1}
+                onChange={(val: number) => {
+                  if (selectedIndex !== null && selectedPoint) {
+                    updatePointAt(selectedIndex, {
+                      temp: selectedPoint.temp,
+                      speed: val,
+                    });
+                  }
+                }}
+              />
+            </>
+          )}
         </div>
       </div>
 
